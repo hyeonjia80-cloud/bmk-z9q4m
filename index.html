@@ -11,6 +11,7 @@
 h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0}h2{font-size:19px;margin:0 0 14px}
 .lead{color:var(--muted);margin:10px 0 0}.panel{background:white;border:1px solid var(--line);border-radius:18px;padding:24px;margin:16px 0;box-shadow:0 8px 30px #25252508}
 label{display:block;font-weight:700;margin:14px 0 7px}input,textarea{width:100%;border:1px solid #d9d6d1;border-radius:10px;padding:12px;font:inherit;background:#fff;color:var(--ink)}
+input[type="file"]{padding:9px;background:#faf9f7}
 textarea{min-height:180px;resize:vertical;font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}
 input:focus,textarea:focus{outline:3px solid #6c63ff22;border-color:var(--accent)}
 button{border:0;border-radius:10px;padding:11px 16px;background:var(--accent);color:white;font:700 14px inherit;cursor:pointer}
@@ -35,9 +36,13 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin:30px 0}
 <h2>1. 북마클릿 만들기</h2>
 <label for="bookmarkName">북마크 이름</label>
 <input id="bookmarkName" maxlength="80" placeholder="예: 페이지 꾸미기 도구" value="내 북마클릿">
-<label for="jsCode">JavaScript 코드</label>
+<label for="jsFile">JavaScript 파일 불러오기</label>
+<input id="jsFile" type="file" accept=".js,.mjs,.cjs,.txt,text/javascript,text/plain">
+<p class="hint">.js / .mjs / .cjs / .txt 파일을 선택하면 아래 코드 입력칸에 불러옵니다. 파일을 불러와도 직접 붙여넣는 방식은 그대로 사용할 수 있습니다.</p>
+<label for="jsCode">JavaScript 코드 직접 입력 / 붙여넣기</label>
 <textarea id="jsCode" spellcheck="false" placeholder="alert('안녕하세요!');"></textarea>
-<p class="hint">코드 전체를 입력하세요. <code>javascript:</code> 접두사는 입력하지 않아도 됩니다.</p>
+<p class="hint">파일을 불러오거나 코드를 직접 입력하세요. <code>javascript:</code> 접두사는 입력하지 않아도 됩니다.</p>
+<p class="hint" id="fileStatus" aria-live="polite"></p>
 <div class="actions">
 <button id="makeBtn">북마클릿 생성</button>
 <button class="secondary" id="exampleBtn" type="button">예제 넣기</button>
@@ -159,7 +164,27 @@ function showShare(){
   }
 }
 $('makeBtn').addEventListener('click',showShare);
-$('exampleBtn').addEventListener('click',()=>{$('bookmarkName').value='페이지 배경색 바꾸기';$('jsCode').value="document.body.style.backgroundColor = '#fff3c4';";});
+
+// JavaScript 파일을 읽어 기존 코드 입력칸에 넣습니다.
+// 파일 불러오기와 직접 붙여넣기 입력은 모두 동일한 변환 기능을 사용합니다.
+$('jsFile').addEventListener('change', async (event) => {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+
+  try {
+    const code = await file.text();
+    if (!code.trim()) {
+      $('fileStatus').textContent = '선택한 파일에 코드가 없습니다.';
+      return;
+    }
+    $('jsCode').value = code;
+    $('fileStatus').textContent = `불러옴: ${file.name} (${file.size.toLocaleString()} bytes)`;
+  } catch (error) {
+    console.error(error);
+    $('fileStatus').textContent = '파일을 읽지 못했습니다. 파일 형식과 인코딩을 확인해 주세요.';
+  }
+});
+$('exampleBtn').addEventListener('click',()=>{$('bookmarkName').value='페이지 배경색 바꾸기';$('jsCode').value="document.body.style.backgroundColor = '#fff3c4';";$('fileStatus').textContent='';});
 $('copyBookmark').addEventListener('click',()=>navigator.clipboard.writeText(currentBookmarklet).then(()=>alert('북마클릿 코드를 복사했습니다.')).catch(()=>alert('코드 영역을 직접 선택해 복사해 주세요.')));
 $('copyShare').addEventListener('click',()=>navigator.clipboard.writeText($('shareUrl').value).then(()=>alert('공유 링크를 복사했습니다.')).catch(()=>alert('링크를 직접 복사해 주세요.')));
 $('downloadShare').addEventListener('click',()=>{
