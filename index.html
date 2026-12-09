@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>북마클릿 메이커</title>
+<style>
+:root{color-scheme:light;--ink:#262626;--muted:#777;--line:#e8e5e1;--accent:#6c63ff;--bg:#f7f6f3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Noto Sans KR",sans-serif}
+.wrap{width:min(900px,calc(100% - 32px));margin:48px auto}.hero{margin-bottom:24px}.eyebrow{color:var(--accent);font-weight:800;letter-spacing:.08em;font-size:12px}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0}h2{font-size:19px;margin:0 0 14px}
+.lead{color:var(--muted);margin:10px 0 0}.panel{background:white;border:1px solid var(--line);border-radius:18px;padding:24px;margin:16px 0;box-shadow:0 8px 30px #25252508}
+label{display:block;font-weight:700;margin:14px 0 7px}input,textarea{width:100%;border:1px solid #d9d6d1;border-radius:10px;padding:12px;font:inherit;background:#fff;color:var(--ink)}
+textarea{min-height:180px;resize:vertical;font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}
+input:focus,textarea:focus{outline:3px solid #6c63ff22;border-color:var(--accent)}
+button{border:0;border-radius:10px;padding:11px 16px;background:var(--accent);color:white;font:700 14px inherit;cursor:pointer}
+button.secondary{background:#eeedff;color:#5149d8}button.dark{background:#292929}button:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.hint,.muted{color:var(--muted);font-size:13px}.result{display:none}.codebox{background:#f5f4f2;border:1px solid var(--line);padding:12px;border-radius:10px;overflow-wrap:anywhere;font:12px/1.5 ui-monospace,monospace;max-height:130px;overflow:auto}
+.bookmark{display:inline-block;background:#fff3c4;border:1px solid #f0d98c;border-radius:9px;padding:10px 14px;color:#4d3a00;text-decoration:none;font-weight:800;cursor:grab}
+.steps{padding-left:20px}.steps li{margin:8px 0}.notice{background:#f2f0ff;border-radius:12px;padding:13px 15px;color:#49439a;font-size:13px}
+hr{border:0;border-top:1px solid var(--line);margin:22px 0}
+footer{text-align:center;color:var(--muted);font-size:12px;margin:30px 0}
+@media(max-width:600px){.wrap{margin:28px auto}.panel{padding:18px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header class="hero">
+<div class="eyebrow">BOOKMARKLET TOOL</div>
+<h1>북마클릿 메이커</h1>
+<p class="lead">JavaScript를 입력하면 북마크에 등록할 수 있는 북마클릿과 다른 사람에게 공유할 안내 페이지 링크를 만들어 줍니다.</p>
+</header>
+
+<section class="panel" id="builder">
+<h2>1. 북마클릿 만들기</h2>
+<label for="bookmarkName">북마크 이름</label>
+<input id="bookmarkName" maxlength="80" placeholder="예: 페이지 꾸미기 도구" value="내 북마클릿">
+<label for="jsCode">JavaScript 코드</label>
+<textarea id="jsCode" spellcheck="false" placeholder="alert('안녕하세요!');"></textarea>
+<p class="hint">코드 전체를 입력하세요. <code>javascript:</code> 접두사는 입력하지 않아도 됩니다.</p>
+<div class="actions">
+<button id="makeBtn">북마클릿 생성</button>
+<button class="secondary" id="exampleBtn" type="button">예제 넣기</button>
+</div>
+</section>
+
+<section class="panel result" id="result">
+<h2>2. 생성 결과</h2>
+<p class="muted">아래 링크를 북마크바로 드래그하거나, 코드를 복사해 북마크 URL에 붙여 넣으세요.</p>
+<label>북마클릿 북마크</label>
+<div><a class="bookmark" id="bookmarkLink" href="#">내 북마클릿</a></div>
+<div class="actions"><button id="copyBookmark" type="button">북마클릿 코드 복사</button></div>
+<label>북마클릿 코드</label>
+<div class="codebox" id="bookmarkCode"></div>
+<hr>
+<h2>3. 다른 사람에게 공유하기</h2>
+<p class="muted">공유 페이지에는 북마크 이름, JavaScript 코드, 등록 및 사용 방법이 표시됩니다.</p>
+<div class="notice" id="shareNotice">공유 링크를 만들려면 이 메이커 파일을 먼저 웹에 게시해야 합니다. 내 컴퓨터에서 여는 file:// 주소는 다른 사람에게 공유할 수 없습니다.</div>
+<label>공유 페이지 링크</label>
+<input id="shareUrl" readonly placeholder="생성 후 공유 링크가 여기에 표시됩니다.">
+<div class="actions">
+<button id="copyShare" class="secondary" type="button" disabled>공유 링크 복사</button>
+<button id="downloadShare" class="dark" type="button">공유 페이지 HTML 다운로드</button>
+</div>
+<p class="hint">공유 링크는 이 메이커가 웹에 게시된 주소를 기준으로 생성됩니다. HTML 파일 다운로드 방식으로도 공유할 수 있습니다.</p>
+</section>
+
+<section class="panel" id="guide">
+<h2>사용 방법</h2>
+<ol class="steps">
+<li>북마크 이름과 JavaScript 코드를 입력하고 <b>북마클릿 생성</b>을 누릅니다.</li>
+<li>생성된 이름표를 브라우저 북마크바로 드래그합니다. 드래그가 안 되면 코드 복사 후 새 북마크를 만들고 URL 칸에 붙여 넣습니다.</li>
+<li>북마클릿을 실행할 웹페이지를 연 뒤, 북마크를 클릭하면 코드가 실행됩니다.</li>
+<li>다른 사람에게 전달하려면 공유 링크를 복사하거나 공유 페이지 HTML을 다운로드해 전달하세요.</li>
+</ol>
+<div class="notice">주의: 북마클릿은 현재 열려 있는 웹페이지에서 JavaScript를 실행합니다. 출처와 내용을 신뢰할 수 있는 코드만 등록하세요. 사이트의 보안 정책(CSP) 등에 따라 실행이 제한될 수 있습니다.</div>
+</section>
+<footer>북마클릿 메이커 · 입력한 코드는 이 페이지 안에서만 처리됩니다.</footer>
+</main>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+let currentBookmarklet = '';
+let currentName = '';
+
+function encodePayload(data){
+  const bytes = new TextEncoder().encode(JSON.stringify(data));
+  let binary = '';
+  bytes.forEach(b => binary += String.fromCharCode(b));
+  return btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function decodePayload(encoded){
+  const base = encoded.replace(/-/g,'+').replace(/_/g,'/');
+  const binary = atob(base + '='.repeat((4-base.length%4)%4));
+  const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+function makeBookmarklet(code){
+  const trimmed = code.trim().replace(/^javascript:/i,'');
+  return 'javascript:' + encodeURIComponent(trimmed)
+    .replace(/%20/g,'%20');
+}
+function safeText(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function shareDocument(name, code, bookmarklet){
+  const escapedName = safeText(name);
+  const escapedCode = safeText(code);
+  const escapedBookmarklet = safeText(bookmarklet);
+  return `<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escapedName} - 북마클릿 사용 안내</title>
+<style>
+body{margin:0;background:#f7f6f3;color:#292929;font:15px/1.7 system-ui,sans-serif}
+main{max-width:760px;margin:42px auto;padding:28px;background:white;border:1px solid #e8e5e1;border-radius:18px}
+h1{line-height:1.25}h2{font-size:19px;margin-top:28px}code,pre{background:#f2f1ef;border-radius:8px}
+pre{padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
+a.bookmark{display:inline-block;padding:10px 14px;background:#fff0bd;border:1px solid #e8d58a;border-radius:9px;color:#493900;text-decoration:none;font-weight:700}
+.note{padding:12px 14px;background:#f0efff;border-radius:10px;color:#49439a}
+button{border:0;border-radius:9px;background:#6c63ff;color:white;padding:10px 14px;font-weight:700;cursor:pointer}
+@media(max-width:600px){main{margin:12px;padding:20px}}
+</style></head><body><main>
+<p style="color:#6c63ff;font-weight:800">BOOKMARKLET GUIDE</p>
+<h1>${escapedName}</h1>
+<p>이 페이지의 북마크를 등록하면 원하는 웹페이지에서 JavaScript 도구를 실행할 수 있습니다.</p>
+<h2>북마크 등록</h2>
+<p>아래 버튼을 브라우저 북마크바로 드래그하세요.</p>
+<p><a class="bookmark" href="${escapedBookmarklet}">${escapedName}</a></p>
+<p>드래그가 안 되면 아래 코드를 복사해 새 북마크의 URL/주소 칸에 붙여 넣으세요.</p>
+<pre id="bookmarkCode">${escapedBookmarklet}</pre><button onclick="navigator.clipboard.writeText(document.getElementById('bookmarkCode').textContent).then(()=>alert('복사했습니다.')).catch(()=>alert('코드를 직접 선택해 복사해 주세요.'))">북마클릿 코드 복사</button>
+<h2>사용 방법</h2><ol>
+<li>브라우저에서 북마크바를 표시합니다. (Chrome: Ctrl+Shift+B / Mac: Command+Shift+B)</li>
+<li>위의 <b>${escapedName}</b> 링크를 북마크바로 드래그합니다.</li>
+<li>도구를 실행할 웹페이지를 엽니다.</li>
+<li>북마크바의 <b>${escapedName}</b>을 클릭합니다.</li>
+</ol>
+<div class="note">주의: 북마클릿은 현재 페이지에서 JavaScript를 실행합니다. 코드를 신뢰할 수 있을 때만 사용하세요. 일부 사이트에서는 보안 정책 때문에 실행되지 않을 수 있습니다.</div>
+<h2>원본 JavaScript</h2><pre>${escapedCode}</pre>
+</main></body></html>`;
+}
+function showShare(){
+  const name = $('bookmarkName').value.trim() || '내 북마클릿';
+  const code = $('jsCode').value.trim().replace(/^javascript:/i,'');
+  if(!code){alert('JavaScript 코드를 먼저 입력해 주세요.');return;}
+  currentName = name;
+  currentBookmarklet = makeBookmarklet(code);
+  $('bookmarkLink').textContent = name;
+  $('bookmarkLink').href = currentBookmarklet;
+  $('bookmarkCode').textContent = currentBookmarklet;
+  $('result').style.display = 'block';
+  const payload = encodePayload({name,code});
+  if(location.protocol === 'http:' || location.protocol === 'https:'){
+    const url = location.href.split('#')[0] + '#share=' + payload;
+    $('shareUrl').value = url;
+    $('copyShare').disabled = false;
+    $('shareNotice').textContent = '웹에 게시된 메이커 주소를 바탕으로 공유 링크를 만들었습니다. 링크를 받은 사람은 안내 페이지를 볼 수 있습니다.';
+  } else {
+    $('shareUrl').value = '';
+    $('copyShare').disabled = true;
+    $('shareNotice').textContent = '현재 file:// 로 열려 있어 온라인 공유 링크를 만들 수 없습니다. 메이커를 GitHub Pages 등 정적 웹호스팅에 게시한 뒤 다시 생성하면 공유 링크가 만들어집니다. 지금은 공유 페이지 HTML을 다운로드해 전달할 수 있습니다.';
+  }
+}
+$('makeBtn').addEventListener('click',showShare);
+$('exampleBtn').addEventListener('click',()=>{$('bookmarkName').value='페이지 배경색 바꾸기';$('jsCode').value="document.body.style.backgroundColor = '#fff3c4';";});
+$('copyBookmark').addEventListener('click',()=>navigator.clipboard.writeText(currentBookmarklet).then(()=>alert('북마클릿 코드를 복사했습니다.')).catch(()=>alert('코드 영역을 직접 선택해 복사해 주세요.')));
+$('copyShare').addEventListener('click',()=>navigator.clipboard.writeText($('shareUrl').value).then(()=>alert('공유 링크를 복사했습니다.')).catch(()=>alert('링크를 직접 복사해 주세요.')));
+$('downloadShare').addEventListener('click',()=>{
+ const code=$('jsCode').value.trim().replace(/^javascript:/i,'');
+ if(!code){alert('먼저 JavaScript 코드를 입력하고 북마클릿을 생성해 주세요.');return;}
+ const name=$('bookmarkName').value.trim()||'내 북마클릿';
+ const doc=shareDocument(name,code,makeBookmarklet(code));
+ const blob=new Blob([doc],{type:'text/html;charset=utf-8'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='bookmarklet-guide.html';a.click();URL.revokeObjectURL(a.href);
+});
+function renderShared(){
+ const match=location.hash.match(/^#share=(.+)$/);
+ if(!match)return;
+ try{
+  const data=decodePayload(match[1]);
+  const doc=shareDocument(data.name,data.code,makeBookmarklet(data.code));
+  document.open();document.write(doc);document.close();
+ }catch(e){console.error(e);}
+}
+renderShared();
+})();
+</script>
+</body></html>
